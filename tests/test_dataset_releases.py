@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pytest import MonkeyPatch, raises
+from pytest import MonkeyPatch, mark, raises
 
 from sensebench.datasets import releases
 from sensebench.datasets.loaders import file_content_hash
@@ -59,6 +59,19 @@ def _fail_download(*, release: DatasetRelease, target: Path) -> None:
 def test_get_dataset_release_rejects_unknown_id() -> None:
     with raises(KeyError):
         get_dataset_release(release_id=UNKNOWN_RELEASE_ID)
+
+
+@mark.parametrize(("release_id", "item_count"), [("lexen-v1", 4861), ("lexen-v2", 4813)])
+def test_registered_lexen_release(release_id: str, item_count: int) -> None:
+    release = get_dataset_release(release_id=release_id)
+
+    assert release.dataset_id == "lexen"
+    assert release.release_id == release_id
+    assert release.item_count == item_count
+    assert (
+        release.url
+        == f"https://github.com/GliteTech/lexen/releases/download/{release_id}/items.jsonl"
+    )
 
 
 def test_fetch_uses_hash_verified_cache(
