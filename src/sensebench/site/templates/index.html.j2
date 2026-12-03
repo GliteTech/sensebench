@@ -55,7 +55,7 @@
     </div>
     {% if recent_updates %}
     <div>
-      <dt>Last Update</dt>
+      <dt>Latest leaderboard update</dt>
       <dd>{{ recent_updates[0].day }}</dd>
     </div>
     {% endif %}
@@ -72,42 +72,44 @@
   <h2 id="answer-heading">Which LLM is best at word sense disambiguation?</h2>
   <ul class="answer-list">
     <li>
-      <strong>Best as of <time datetime="2026-10-13">13 October 2026</time>:</strong>
       <a href="{{ base_path }}runs/gpt-6-astra-xhigh-reasoning-p001-lexen-v1-20260925/">GPT 6 Astra
-      at xhigh effort</a>, <strong>95.64%</strong> (95% CI 95.03–96.22), 4,603 correct of 4,813
-      polysemous English items with <a href="{{ base_path }}prompts/p001/">registered prompt
-      p001</a>.
+      at xhigh effort</a> had the highest measured accuracy, <strong>95.64%</strong>
+      (95% CI 95.03–96.22), answering 4,603 of 4,813 items correctly with
+      <a href="{{ base_path }}prompts/p001/">prompt p001</a>. The ranking uses the lexEN v2 scoring
+      release of {{ lexen_v2_scoring_date }} and covers published runs recorded through
+      <time datetime="2026-10-13">13 October 2026</time>.
     </li>
     <li>
-      <strong>Statistically tied</strong> (exact McNemar p &ge; 0.05): GPT-5.5 95.57% (p = 0.87),
-      Claude Opus 5.5 95.30% (p = 0.27), Gemini 3.8 Flash 95.22% (p = 0.16), Claude Fable 5 with
-      Opus 4.8 fallback 95.20% (p = 0.15), Gemini 4 Argon 95.14% (p = 0.12).
+      Comparing each model’s best run with Astra’s, the exact McNemar test found no significant
+      difference for five models at the 0.05 level. They were GPT-5.5 (95.57%, p = 0.87), Claude Opus 5.5
+      (95.30%, p = 0.27), Gemini 3.8 Flash (95.22%, p = 0.16), Claude Fable 5 with Opus 4.8
+      fallback (95.20%, p = 0.15), and Gemini 4 Argon (95.14%, p = 0.12).
     </li>
     <li>
-      <strong>Significantly lower:</strong> GPT 6 Sol 94.97% (p = 0.030), Gemini 3.1 Pro 94.91%
-      (p = 0.02), Claude Opus 5 94.72% (p = 0.003).
+      Astra scored significantly higher than GPT 6 Sol (94.97%, p = 0.030), Gemini 3.1 Pro
+      (94.91%, p = 0.02), and Claude Opus 5 (94.72%, p = 0.003).
     </li>
     <li>
-      <strong>Non-LLM baselines:</strong> WordNet's first sense scores 61.35%; ConSeC, trained on
-      human-labelled SemCor, 85.73%; Glite's own LENS, retrained on model-relabelled SemCor,
-      90.59%. LENS's training labels share a model family with lexEN triage, making this a
-      confirmatory comparison.
+      Choosing WordNet’s first sense scored 61.35%. ConSeC scored 85.73% after training on
+      human-labelled SemCor. Glite’s LENS scored 90.59% after retraining on model-relabelled
+      SemCor. The same model family helped produce those training labels and flag lexEN items for
+      review, so the LENS comparison is confirmatory.
     </li>
     <li>
-      <strong>Labels:</strong> figures use the default
-      <a href="https://github.com/GliteTech/lexen/releases/tag/lexen-v2" rel="noopener">lexEN v2</a>
-      <a href="{{ base_path }}label-schemes/">WordNet fine-grained labels</a>;
-      <a href="{{ base_path }}coarsening/">coarser sense inventories</a> score higher.
+      These figures use the <a href="https://github.com/GliteTech/lexen/releases/tag/lexen-v2" rel="noopener">lexEN v2</a>
+      answer key and <a href="{{ base_path }}label-schemes/">fine-grained WordNet senses</a>.
+      Scores can rise when <a href="{{ base_path }}coarsening/">coarser inventories</a> group
+      several WordNet senses under one answer.
     </li>
   </ul>
 </section>
 
 {% if recent_updates %}
-<section class="recent-updates" aria-label="Last updates">
-  <p>Last updates:</p>
+<section class="recent-updates" aria-label="Recent leaderboard updates">
+  <p>Recent leaderboard updates</p>
   <ul>
     {% for update in recent_updates %}
-    <li>{{ update.day }}: added {{ update.models|join(", ") }}</li>
+    <li>{{ update.day }} — {{ update.description }}</li>
     {% endfor %}
   </ul>
 </section>

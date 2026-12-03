@@ -155,6 +155,7 @@ SITE_DATA_CONTEXT_KEY: str = "site_data"
 REFERENCE_RATE_SENTENCE_CONTEXT_KEY: str = "reference_rate_sentence"
 RECENT_UPDATES_CONTEXT_KEY: str = "recent_updates"
 RECENT_UPDATE_DAY_COUNT: int = 3
+LEXEN_V2_SCORING_DATE: date = date(2026, 12, 3)
 WSD_EXAMPLE_CONTEXT_KEY: str = "wsd_example"
 # Hand-picked for the homepage explainer: short sentence, four WordNet senses, and the gold
 # (offspring) is not the first-listed sense (young person), which also looks plausible at a
@@ -454,7 +455,7 @@ def _run_date_label(created_at: str) -> str:
 
 class RecentUpdate(NamedTuple):
     day: str
-    models: list[str]
+    description: str
 
 
 def _long_date_label(day: date) -> str:
@@ -470,8 +471,18 @@ def _recent_updates(*, entries: list[LeaderboardEntry]) -> list[RecentUpdate]:
         label = entry.display_label or entry.model
         if label not in models_by_day[day]:
             models_by_day[day].append(label)
-    days = sorted(models_by_day, reverse=True)[:RECENT_UPDATE_DAY_COUNT]
-    return [RecentUpdate(day=_long_date_label(day), models=models_by_day[day]) for day in days]
+    events = {
+        LEXEN_V2_SCORING_DATE: [
+            "Rescored 292 runs and five reference baselines on the 4,813 lexEN v2 items."
+        ]
+    }
+    for day, models in models_by_day.items():
+        events.setdefault(day, []).append(f"Runs recorded for {', '.join(models)}.")
+    days = sorted(events, reverse=True)[:RECENT_UPDATE_DAY_COUNT]
+    return [
+        RecentUpdate(day=_long_date_label(day), description=" ".join(events[day]))
+        for day in days
+    ]
 
 
 def _wsd_example(*, dataset: DatasetBundle) -> WsdExample | None:
@@ -1439,7 +1450,7 @@ def _static_pages() -> list[StaticPage]:
             description="Leaderboard and benchmark release notes.",
             sections=(
                 PageSection(
-                    title="3 December 2026 · lexEN v2",
+                    title=f"{_long_date_label(LEXEN_V2_SCORING_DATE)} · lexEN v2",
                     paragraphs=(
                         "SenseBench 0.2.0 uses the 4,813-item journal dataset for new runs "
                         "and leaderboard scores. Archived predictions and reference baselines "
@@ -1760,6 +1771,7 @@ def _render_index(
             FRONTIER_RUN_IDS_CONTEXT_KEY: frontier_run_ids,
             REFERENCE_RATE_SENTENCE_CONTEXT_KEY: _reference_rate_sentence(),
             RECENT_UPDATES_CONTEXT_KEY: _recent_updates(entries=site_data.entries),
+            "lexen_v2_scoring_date": _long_date_label(LEXEN_V2_SCORING_DATE),
             WSD_EXAMPLE_CONTEXT_KEY: wsd_example,
         },
     )
