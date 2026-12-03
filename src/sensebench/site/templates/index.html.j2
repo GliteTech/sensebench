@@ -8,14 +8,11 @@
     SenseBench measures how well language models disambiguate English words: each model sees a
     word in its sentence context together with its candidate WordNet senses and must answer with
     the index of the correct sense. Every row is recomputed from verified, fully auditable run
-    artifacts on the <a href="https://github.com/GliteTech/lexen/releases/tag/lexen-v1" rel="noopener">lexEN v1</a> dataset, and
+    artifacts on the <a href="https://github.com/GliteTech/lexen/releases/tag/lexen-v2" rel="noopener">lexEN v2</a> dataset, and
     anyone can <a href="{{ base_path }}submit/">submit a run</a> by pull request.
   </p>
-  <p>
-    The 4,813-item journal dataset is available as
-    <a href="https://github.com/GliteTech/lexen/releases/tag/lexen-v2" rel="noopener">lexEN v2</a>.
-    See <a href="{{ base_path }}label-schemes/#dataset-versions">why v2 excludes 48 items</a>.
-  </p>
+  <p>All three answer keys are scored on the same 4,813 targets.
+    See <a href="{{ base_path }}label-schemes/#dataset-versions">which targets are included</a>.</p>
   {% if wsd_example %}
   <details class="wsd-explainer">
     <summary>What is word sense disambiguation?</summary>
@@ -23,7 +20,7 @@
       Most words have several meanings. Word sense disambiguation (WSD) is choosing the one a
       word carries in a particular sentence. Each SenseBench item gives the model a sentence with
       the target word marked, plus that word's WordNet senses as a numbered list, and the model
-      answers with a number. This item is from lexEN v1:
+      answers with a number. This item is from lexEN v2:
     </p>
     <blockquote class="wsd-example-sentence">{{ wsd_example.sentence_html|safe }}</blockquote>
     <ol class="wsd-example-senses">
@@ -77,28 +74,28 @@
     <li>
       <strong>Best as of <time datetime="2026-10-13">13 October 2026</time>:</strong>
       <a href="{{ base_path }}runs/gpt-6-astra-xhigh-reasoning-p001-lexen-v1-20260925/">GPT 6 Astra
-      at xhigh effort</a>, <strong>95.66%</strong> (95% CI 95.08–96.22), 4,650 correct of 4,861
+      at xhigh effort</a>, <strong>95.64%</strong> (95% CI 95.03–96.22), 4,603 correct of 4,813
       polysemous English items with <a href="{{ base_path }}prompts/p001/">registered prompt
       p001</a>.
     </li>
     <li>
-      <strong>Statistically tied</strong> (exact McNemar p &ge; 0.05): GPT-5.5 95.60% (p = 0.87),
-      Claude Opus 5.5 95.33% (p = 0.27), Gemini 3.8 Flash 95.25% (p = 0.16), Claude Fable 5 with
-      Opus 4.8 fallback 95.21% (p = 0.13), Gemini 4 Argon 95.12% (p = 0.09).
+      <strong>Statistically tied</strong> (exact McNemar p &ge; 0.05): GPT-5.5 95.57% (p = 0.87),
+      Claude Opus 5.5 95.30% (p = 0.27), Gemini 3.8 Flash 95.22% (p = 0.16), Claude Fable 5 with
+      Opus 4.8 fallback 95.20% (p = 0.15), Gemini 4 Argon 95.14% (p = 0.12).
     </li>
     <li>
-      <strong>Significantly lower:</strong> GPT 6 Sol 95.00% (p &le; 0.03), Gemini 3.1 Pro 94.92%
-      (p = 0.02), Claude Opus 5 94.75% (p = 0.003).
+      <strong>Significantly lower:</strong> GPT 6 Sol 94.97% (p = 0.030), Gemini 3.1 Pro 94.91%
+      (p = 0.02), Claude Opus 5 94.72% (p = 0.003).
     </li>
     <li>
-      <strong>Non-LLM baselines:</strong> WordNet's first sense scores 61.55%; ConSeC, trained on
-      human-labelled SemCor, 84.88%; Glite's own LENS, retrained on model-relabelled SemCor,
-      89.69%. LENS's training labels share a model family with lexEN triage, making this a
+      <strong>Non-LLM baselines:</strong> WordNet's first sense scores 61.35%; ConSeC, trained on
+      human-labelled SemCor, 85.73%; Glite's own LENS, retrained on model-relabelled SemCor,
+      90.59%. LENS's training labels share a model family with lexEN triage, making this a
       confirmatory comparison.
     </li>
     <li>
       <strong>Labels:</strong> figures use the default
-      <a href="https://github.com/GliteTech/lexen/releases/tag/lexen-v1" rel="noopener">lexEN v1</a>
+      <a href="https://github.com/GliteTech/lexen/releases/tag/lexen-v2" rel="noopener">lexEN v2</a>
       <a href="{{ base_path }}label-schemes/">WordNet fine-grained labels</a>;
       <a href="{{ base_path }}coarsening/">coarser sense inventories</a> score higher.
     </li>
@@ -147,6 +144,7 @@
     Search
     <input id="leaderboard-search" type="search" placeholder="Model, vendor, runner">
   </label>
+  {% if site_data.summary.dataset_versions|length > 1 %}
   <label>
     Dataset
     <select id="dataset-filter">
@@ -156,6 +154,7 @@
       {% endfor %}
     </select>
   </label>
+  {% endif %}
   <label>
     Prompt
     <select id="prompt-filter">
@@ -352,7 +351,7 @@
   <h2>Method Notes</h2>
   <p>Public rows are rebuilt from verified run artifacts in the repository. Accuracy is recomputed from predictions, and official runs are checked against the registered dataset hash and prompt ID.</p>
   <p>The ± value under each accuracy is half the width of a fixed-seed bootstrap 95% confidence interval. The small range under each rank lists the positions a run could plausibly occupy among the visible rows given overlapping intervals.</p>
-  <p>The <strong>Score against</strong> and <strong>Sense granularity</strong> controls re-score every run and baseline against one of nine scoring schemes: the lexEN v1, Maru 2022 (ALLamended), or original Raganato 2017 gold labels, each at WordNet 3.0 fine-grained sense or at one of two coarse concept levels — Glite or CSI. A prediction is coarse-correct when its WordNet sense maps to the same coarse concept as a gold sense (so coarse accuracy is always at least the fine-grained accuracy). The default and official score is lexEN v1 · WordNet fine-grained. See <a href="{{ base_path }}label-schemes/">label schemes</a> and <a href="{{ base_path }}coarsening/">coarsening</a> for what each option means.</p>
+  <p>The <strong>Score against</strong> and <strong>Sense granularity</strong> controls re-score every run and baseline against one of nine scoring schemes: the lexEN v2, Maru 2022 (ALLamended), or original Raganato 2017 gold labels, each at WordNet 3.0 fine-grained sense or at one of two coarse concept levels — Glite or CSI. A prediction is coarse-correct when its WordNet sense maps to the same coarse concept as a gold sense (so coarse accuracy is always at least the fine-grained accuracy). The default and official score is lexEN v2 · WordNet fine-grained. See <a href="{{ base_path }}label-schemes/">label schemes</a> and <a href="{{ base_path }}coarsening/">coarsening</a> for what each option means.</p>
   <p>The Pareto frontier uses the visible rows and the selected chart metric (cost per million items or machine-hours per 1M items): higher accuracy is better, and a lower metric value is better. Starred rows are on the frontier.</p>
   <p>Machine-hours per 1M items is recorded for self-hosted runs only. It measures the per-item evaluation loop on the recorded machine, excluding model and asset loading; cloud API runs are excluded from that chart. Because it measures time rather than money, it is the one hardware metric no pricing assumption touches: multiply it by whatever you would pay per hour to cost a model on your own terms.</p>
   <p>Cost per million items prices self-hosted runs at a fixed reference rate for their GPU class, not at the rate each machine happened to be rented at, so a lucky or unlucky spot price neither flatters nor penalizes a model. Each run still records the rate it actually paid, and its run page shows both. {{ reference_rate_sentence }} A cost marked <span class="cost-flag">*</span> is the exception: that run is on a GPU class we have no reference rate for, so it is priced at the rate its machine was rented at and is not on the same basis as the rows around it. Such a run can still reach the Pareto frontier, and its star is marked <span class="badge badge-frontier">★*</span> to show the frontier position rests on that non-comparable cost. See <a href="{{ base_path }}methodology/">methodology</a> for how the rates are set.</p>

@@ -7,7 +7,6 @@
   <div>
     <p class="eyebrow">Verified run</p>
     <h1>{{ entry.model }}</h1>
-    <p class="run-id">{{ entry.run_id }}</p>
   </div>
   <dl class="summary-grid">
     <div>
@@ -15,7 +14,7 @@
       <dd>{{ entry.rank }}</dd>
     </div>
     <div>
-      <dt>Accuracy <span class="dt-sub">lexEN v1 · WordNet fine</span></dt>
+      <dt>Accuracy <span class="dt-sub">lexEN v2 · WordNet fine</span></dt>
       <dd>{{ entry.accuracy|pct }}</dd>
     </div>
     <div>
@@ -23,7 +22,7 @@
       <dd>{{ entry.correct_count }} / {{ entry.item_count }}</dd>
     </div>
     <div>
-      <dt>Actual run cost</dt>
+      <dt>{{ "Recorded GPU cost" if entry.cost_source == "machine_time_estimate" else "Scored item cost" }}</dt>
       <dd>{{ entry.cost_usd|money }}</dd>
     </div>
     <div>
@@ -35,7 +34,7 @@
 
 <section class="scheme-matrix-panel">
   <h2>Accuracy across label schemes</h2>
-  <p class="note">The headline accuracy is lexEN v1 · WordNet fine-grained. Each cell re-scores this run's predictions against a different gold label set and sense granularity; coarse counts a prediction correct when its WordNet sense maps to the same Glite or CSI concept as a gold sense. <a href="{{ base_path }}label-schemes/">About these label schemes →</a> <a href="{{ base_path }}coarsening/">About coarsening →</a></p>
+  <p class="note">The headline accuracy is lexEN v2 · WordNet fine-grained. Each cell re-scores this run's predictions against a different gold label set and sense granularity; coarse counts a prediction correct when its WordNet sense maps to the same Glite or CSI concept as a gold sense. <a href="{{ base_path }}label-schemes/">About these label schemes →</a> <a href="{{ base_path }}coarsening/">About coarsening →</a></p>
   <div class="table-scroll">
     <table class="scheme-matrix">
       <thead>
@@ -110,8 +109,7 @@
       <dt>Commit</dt><dd class="hash">{{ entry.git_commit or "n/a" }}</dd>
       <dt>Dataset ID</dt><dd>{{ metadata.dataset.dataset_id }}</dd>
       <dt>Dataset version</dt><dd>{{ entry.dataset_version }}</dd>
-      <dt>Dataset revision</dt><dd>{{ metadata.dataset.dataset_revision or "n/a" }}</dd>
-      <dt>Dataset items</dt><dd>{{ metadata.dataset.item_count|num }}</dd>
+      <dt>Dataset items</dt><dd>{{ entry.item_count|num }}</dd>
       <dt>Dataset hash</dt><dd class="hash">{{ entry.dataset_content_hash }}</dd>
       <dt>Prompt</dt><dd><a href="{{ base_path }}prompts/{{ entry.prompt_id }}/">{{ entry.prompt_id }}</a></dd>
       <dt>Prompt version</dt><dd>{{ metadata.prompt.sensebench_version or "n/a" }}</dd>
@@ -128,7 +126,7 @@
       {% if entry.reference_cost_usd is not none %}<dt>Total cost at reference rate</dt><dd>{{ entry.reference_cost_usd|money }} at {{ entry.reference_hourly_rate_usd|money }}/h</dd>{% endif %}
       <dt>Cost / M items</dt><dd>{{ entry.cost_per_million_items|money }}</dd>
       <dt>Cost source</dt><dd>{{ entry.cost_source }}</dd>
-      <dt>Elapsed</dt><dd>{{ entry.elapsed_seconds|seconds }}</dd>
+      <dt>Elapsed (full execution)</dt><dd>{{ entry.elapsed_seconds|seconds }}</dd>
       <dt>Success items</dt><dd>{{ entry.success_count|num }}</dd>
       <dt>Monosemous</dt><dd>{{ entry.monosemous_count|num }}</dd>
       <dt>No candidates</dt><dd>{{ entry.no_candidates_count|num }}</dd>
@@ -203,7 +201,7 @@
 
 <section class="cost-panel">
   <h2>Cost And Token Breakdown</h2>
-  <p class="note">Actual recorded run cost: {{ entry.cost_usd|money }}. Cost estimate source: {{ entry.cost_source }}.{% if entry.cost_source == "machine_time_estimate" %} Cost is estimated from machine time multiplied by the hourly rate this machine was actually rented at ({{ metadata.machine.hourly_rate_usd|money }}/h).{% if entry.reference_cost_usd is not none %} Rented GPU prices move between rentals, so the leaderboard instead compares this run at the {{ entry.reference_hourly_rate_usd|money }}/h reference rate for {{ entry.gpu }}, giving {{ entry.reference_cost_usd|money }} ({{ entry.cost_per_million_items|money }} / M items).{% endif %}{% endif %}</p>
+  <p class="note">Cloud token and cost totals cover the scored items. GPU time and rental cost cover the recorded execution, with per-item rates calculated over the items actually executed. Cost estimate source: {{ entry.cost_source }}.{% if entry.cost_source == "machine_time_estimate" %} Cost is estimated from machine time multiplied by the hourly rate this machine was actually rented at ({{ metadata.machine.hourly_rate_usd|money }}/h).{% if entry.reference_cost_usd is not none %} Rented GPU prices move between rentals, so the leaderboard instead compares this run at the {{ entry.reference_hourly_rate_usd|money }}/h reference rate for {{ entry.gpu }}, giving {{ entry.reference_cost_usd|money }} ({{ entry.cost_per_million_items|money }} / M items).{% endif %}{% endif %}</p>
   <div class="table-scroll">
     <table>
       <thead>
@@ -247,6 +245,7 @@
 
 <section class="artifact-panel">
   <h2>Download Raw Run Files</h2>
+  <p>The original files cover {{ entry.executed_item_count|num }} executed targets. The scores on this page use {{ entry.item_count|num }} journal targets.</p>
   <div class="artifact-grid">
     {% for artifact in detail.artifacts %}
     <a class="artifact-card" href="{{ base_path }}{{ artifact.path }}" download>
