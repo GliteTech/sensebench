@@ -16,19 +16,16 @@
 <section class="doc-section" id="dataset-versions">
   <h2>Which dataset version does the leaderboard use?</h2>
   <p>
-    The leaderboard uses all 4,861 items in
-    <a href="https://github.com/GliteTech/lexen/releases/tag/lexen-v1" rel="noopener">lexEN v1</a>.
-    The journal release, <a href="https://github.com/GliteTech/lexen/releases/tag/lexen-v2" rel="noopener">lexEN v2</a>,
-    retains 4,813. On the other 48 targets, Maru et al. corrected the lemma, the part of speech,
+    Every model and baseline is scored on the same 4,813 targets in
+    <a href="https://github.com/GliteTech/lexen/releases/tag/lexen-v2" rel="noopener">lexEN v2</a>. On 48 excluded targets, Maru et al. corrected the lemma, the part of speech,
     or both. Those corrections changed which WordNet senses a model could choose, so scoring
     against the original Raganato labels and the corrected labels on those targets would compare
     different candidate sets. The <a href="https://github.com/GliteTech/lexen/blob/lexen-v2/data/lexen-v2/lexen-v2-exclusions.tsv" rel="noopener">exclusion list</a>
     records each change.
   </p>
   <p>
-    From a <a href="https://github.com/GliteTech/sensebench" rel="noopener">SenseBench source checkout</a>,
-    use <code>uv run sensebench fetch-dataset lexen-v2</code> to download the journal set.
-    Select it for a run with <code>--dataset lexen-v2</code>.
+    SenseBench verifies each archived run against its original dataset, then selects the saved
+    predictions by v2 item ID. New runs use v2 by default.
   </p>
 </section>
 
@@ -41,7 +38,7 @@
   </p>
   <ul>
     <li>
-      <strong>lexEN v1</strong> (default) — Glite's gold for these items, produced by a
+      <strong>lexEN v2</strong> (default) — Glite's gold for these items, produced by a
       same-protocol three-annotator consensus review that corrects annotation errors in the source
       labels. This is the official SenseBench score. See the
       <a href="https://github.com/GliteTech/lexen" rel="noopener">lexEN repository</a>.
@@ -59,8 +56,8 @@
     </li>
   </ul>
   <p>
-    On lexEN v1 these labels differ: the lexEN gold changes <strong>211</strong> labels relative to
-    Maru 2022 and <strong>1,004</strong> relative to the original Raganato labels. Scoring against
+    On lexEN v2 these labels differ: the lexEN gold changes <strong>211</strong> labels relative to
+    Maru 2022 and <strong>956</strong> relative to the original Raganato labels. Scoring against
     the original labels therefore reads lower than scoring against the corrected lexEN gold.
   </p>
 </section>
@@ -117,7 +114,7 @@
     </table>
   </div>
   <p>
-    The default and official SenseBench score is <strong>lexEN v1 · WordNet fine-grained</strong>.
+    The default and official SenseBench score is <strong>lexEN v2 · WordNet fine-grained</strong>.
     Switching the selectors on the <a href="{{ base_path }}">leaderboard</a> re-scores every run and
     reference baseline live; each <a href="{{ base_path }}runs/">run page</a> reports all nine numbers
     in one table.

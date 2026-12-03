@@ -14,7 +14,7 @@ from typing import Any
 
 from sensebench.datasets.models import DatasetBundle
 from sensebench.datasets.releases import get_dataset_release, load_registered_dataset
-from sensebench.paths import PROMPT_JSON_SUFFIX, PROMPT_REGISTRY_DIR
+from sensebench.paths import DEFAULT_LEXEN_RELEASE_ID, PROMPT_JSON_SUFFIX, PROMPT_REGISTRY_DIR
 from sensebench.prompts.models import PromptDefinition
 from sensebench.prompts.registry import load_prompt_definition
 from sensebench.runner.extract import InvalidSenseIndexExtraction, extract_sense_index
@@ -311,7 +311,7 @@ def _print_text_summary(*, summary: RunQualitySummary, failures: list[str]) -> N
 def _parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_dirs", nargs="+", type=Path)
-    parser.add_argument("--dataset", default="lexen-v1")
+    parser.add_argument("--dataset", default=DEFAULT_LEXEN_RELEASE_ID)
     parser.add_argument("--allow-final-no-valid", type=int, default=0)
     parser.add_argument("--allow-transport-errors", type=int, default=0)
     parser.add_argument("--allow-length-finishes", type=int, default=0)

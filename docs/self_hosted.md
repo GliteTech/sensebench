@@ -68,7 +68,7 @@ SSH=(ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_ed25519 -p "$PORT" "root@$HOST
 
 ### 2. Bootstrap the box
 
-`setup_host.sh` clones this repository on the box (branch `lexen-v1-rebuild`, override with
+`setup_host.sh` clones this repository on the box (branch `main`, override with
 `SENSEBENCH_BRANCH`), so only the bootstrap script and the HF token need copying:
 
 ```bash
@@ -110,7 +110,7 @@ Monitor:
 
 Each leg downloads the checkpoint, serves it in the `vllm` tmux session, waits for `/health`, then
 runs every manifest prompt with run id `vllm-<job>-<gpu>-<prompt>-<dataset>-<YYYYMMDD>` (e.g.
-`vllm-qwen3.6-27b-fp8-h100-p001-lexen-v1-20260614`) and verifies it on the box. Runs that already
+`vllm-qwen3.6-27b-fp8-h100-p001-lexen-v2-20261203`) and verifies it on the box. Runs that already
 have a `run.json` are skipped, so re-launching a failed leg resumes where it left off. Add
 `--limit N` for a smoke leg: the run id gets a `-smoke` suffix, and verification is skipped (partial
 runs can never pass full-dataset verification and are not leaderboard-eligible). Check the job's
@@ -123,7 +123,7 @@ job may need vLLM 0.9.x.
 bash tools/self_hosted/fetch_runs.sh work/h100/instance.json runs
 for run_dir in runs/vllm-*-h100-*; do
   prompt=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]+'/run.json'))['prompt']['id'])" "$run_dir")
-  uv run sensebench verify "$run_dir" --dataset lexen-v1 --prompt "$prompt"
+  uv run sensebench verify "$run_dir" --dataset lexen-v2 --prompt "$prompt"
 done
 ```
 

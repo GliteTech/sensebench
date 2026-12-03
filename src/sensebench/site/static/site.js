@@ -122,7 +122,7 @@
   }
 
   function activeSchemeLabel() {
-    const gold = (schemeGoldSelect?.selectedOptions?.[0]?.text || "lexEN v1").replace(
+    const gold = (schemeGoldSelect?.selectedOptions?.[0]?.text || "lexEN v2").replace(
       " (default)",
       ""
     );
@@ -133,7 +133,7 @@
   }
 
   // When a non-default scheme is active, label every accuracy column header so it is clear the
-  // numbers are not the default lexEN v1 · WordNet fine-grained score.
+  // numbers are not the default lexEN v2 · WordNet fine-grained score.
   function updateAccuracyHeaders() {
     const note = isDefaultScheme() ? "" : `Scoring: ${activeSchemeLabel()}`;
     document.querySelectorAll(".accuracy-scheme-note").forEach((element) => {
@@ -1435,7 +1435,8 @@
       { header: "dataset_id", get: (entry) => entry.dataset_id },
       { header: "dataset_version", get: (entry) => entry.dataset_version },
       { header: "dataset_content_hash", get: (entry) => entry.dataset_content_hash },
-      { header: "item_count", get: (entry) => entry.item_count }
+      { header: "item_count", get: (entry) => entry.item_count },
+      { header: "executed_item_count", get: (entry) => entry.executed_item_count }
     ];
     for (const { schemeId, columnPrefix } of EXPORT_SCHEMES) {
       columns.push({

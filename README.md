@@ -50,33 +50,15 @@ metadata and shown on the leaderboard) and give the thinking budget headroom wit
 Pass `--github-handle` so the run is eligible for leaderboard submission (you can also stamp it
 later with `sensebench set-runner`).
 
-On first use this downloads the NLTK WordNet corpus and the registered dataset release (`lexen-v1`,
+On first use this downloads the NLTK WordNet corpus and the registered dataset release (`lexen-v2`,
 cached under `~/.cache/sensebench/`, integrity-checked against a pinned SHA-256 hash). The run
 preflights the model with a single call, evaluates every item with a live progress bar, writes
-`runs/<run-id>/`, and ends with an accuracy summary and submission instructions:
+`runs/<run-id>/`, and prints an accuracy summary and submission instructions.
 
-```text
-run:     gpt-5.5-medium-reasoning-p001-lexen-v1-20260614
-model:   gpt-5.5 (reasoning effort: medium)
-prompt:  p001 — 5+1 Context, Frequency-Ordered WordNet Glosses
-dataset: lexen-v1 (4,861 items)
-policy:  votes_per_item=1 concurrency=512 max_tokens=4096
-runner:  github:your-github-handle
-preflight OK: gpt-5.5
-Evaluating items: 100%|██████████| 4861/4861 [01:02<00:00, 78.0item/s, acc 0.941, cost $31.12]
-run_id: gpt-5.5-medium-reasoning-p001-lexen-v1-20260614
-accuracy: 0.9405 (4572/4861 correct)
-items: success=4848 monosemous=0 no_valid_vote=13 no_candidates=0
-votes: invalid_output=13 transport_error=0
-calls: 5001  cost: $31.12  elapsed: 62.1s
-artifacts: runs/gpt-5.5-medium-reasoning-p001-lexen-v1-20260614
+To verify the saved run after evaluation:
 
-Submit this run to the public leaderboard:
-  1. Verify it: sensebench verify runs/<run-id> --dataset lexen-v1 --prompt p001
-  2. Fork https://github.com/GliteTech/sensebench and copy the run directory to results/<run-id>/
-  3. Open a pull request titled submit-<run-id>
-CI re-verifies every submitted run from the raw artifacts; a maintainer reviews each submission,
-and the leaderboard updates when the pull request is merged.
+```bash
+sensebench verify runs/<run-id> --dataset lexen-v2 --prompt p001
 ```
 
 Useful flags:
@@ -161,7 +143,7 @@ cost even when LiteLLM has no static pricing entry for the model.
 The runner supports high concurrency, and the default is `512`. Effective throughput still depends
 on the OpenRouter account, selected model, and upstream provider routing. If a run stalls or returns
 rate-limit errors, reduce `--concurrency` and check the OpenRouter dashboard or response errors for
-the current limit. A full `lexen-v1` run evaluates 4,861 items, so use `--limit` first for a cheap
+the current limit. A full `lexen-v2` run evaluates 4,813 items, so use `--limit` first for a cheap
 smoke test.
 
 For example, to run Gemma 4 26B through OpenRouter:
@@ -241,22 +223,26 @@ Verification replays the full chain — prompt rendering, answer extraction, vot
 correctness against gold — from the stored artifacts:
 
 ```bash
-sensebench verify runs/<run-id> --dataset lexen-v1 --prompt p001
+sensebench verify runs/<run-id> --dataset lexen-v2 --prompt p001
 ```
 
 ## Dataset
 
 [lexEN](https://github.com/GliteTech/lexen) is Glite's verified English WSD evaluation set.
-`lexen-v1` contains 4,861 polysemous items derived from the Senseval-2, Senseval-3, SemEval-2013,
+`lexen-v2` contains 4,813 polysemous items derived from the Senseval-2, Senseval-3, SemEval-2013,
 and SemEval-2015 all-words tasks, with candidate senses drawn from WordNet 3.0. It is built on Maru
 2022's ALL_NEW corrections and applies a same-protocol three-annotator consensus review to 363
 suspicious items, changing 211 gold labels and removing 56 unresolvable items relative to the source
 set.
 
-The default dataset is `lexen-v1`. From a source checkout, pass `--dataset lexen-v2` to
-`uv run sensebench run` to evaluate on the 4,813-item journal release. It excludes 48 v1 targets
-for which a lemma or part-of-speech correction changed the candidate senses. See the
-[lexEN v2 release](https://github.com/GliteTech/lexen/releases/tag/lexen-v2).
+The public leaderboard and new runs use the [lexEN v2 journal release](https://github.com/GliteTech/lexen/releases/tag/lexen-v2).
+It excludes 48 targets for which a lemma or part-of-speech correction changed the candidate
+senses. Archived runs are verified against their recorded dataset and prompt, then scored on the
+same 4,813 v2 targets in canonical item order. Raw run IDs and artifacts preserve their original
+provenance. The three answer keys and all three sense granularities use the same targets.
+After building the site, run `uv run python tools/check_journal_scores.py ../lexen` with a checkout
+of the `lexen-v2` release. This checks every scoring denominator and the 30 fine-grained counts
+shared with journal Table 5.
 
 The dataset is licensed separately from this software: **lexEN data is CC BY-NC 4.0**, inherited from
 [Maru et al. 2022](https://github.com/SapienzaNLP/wsd-hard-benchmark), and is released for research
@@ -268,7 +254,6 @@ first use. Every release is pinned inside the package by URL, SHA-256 content ha
 and the loader rejects any file that does not match.
 
 ```bash
-sensebench fetch-dataset lexen-v1
 sensebench fetch-dataset lexen-v2
 ```
 
@@ -282,7 +267,7 @@ benchmark-relevant change requires a new prompt ID. See `docs/prompts.md`.
 Anyone can submit a run to the public leaderboard:
 
 1. Run the benchmark with the released package, your own API key, and your `--github-handle`.
-2. Verify it locally: `sensebench verify runs/<run-id> --dataset lexen-v1 --prompt p001`.
+2. Verify it locally: `sensebench verify runs/<run-id> --dataset lexen-v2 --prompt p001`.
 3. Open a pull request that places the complete run directory (`run.json`, `predictions.jsonl`,
    `calls.jsonl.gz`) under `results/<run-id>/`.
 

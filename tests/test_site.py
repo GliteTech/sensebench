@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime
-from json import dumps
+from json import dumps, loads
 from pathlib import Path
 
 from pytest import MonkeyPatch, raises
@@ -10,7 +11,7 @@ from sensebench.datasets.context import build_dataset_index
 from sensebench.datasets.loaders import load_jsonl_dataset
 from sensebench.datasets.models import DatasetBundle, DatasetID
 from sensebench.datasets.releases import DatasetRelease
-from sensebench.leaderboard.aggregate import LeaderboardBuildError
+from sensebench.leaderboard.aggregate import LeaderboardBuildError, collect_leaderboard_entries
 from sensebench.leaderboard.baselines import (
     BASELINE_PREDICTION_SPECS,
     MFS_BASELINE_LABEL,
@@ -28,6 +29,7 @@ from sensebench.paths import (
     INDEX_HTML_FILENAME,
     LEADERBOARD_JSON_PATH,
     LEXEN_DATASET_ID,
+    LEXEN_V1_RELEASE_ID,
     P001_PROMPT_PATH,
     PREDICTIONS_FILENAME,
     RUN_ARTIFACT_ROOT,
@@ -42,8 +44,10 @@ from sensebench.paths import (
 from sensebench.prompts.models import SENSE_INDEX_FIELD, MessageRole
 from sensebench.prompts.registry import load_prompt_definition
 from sensebench.prompts.render import render_task
+from sensebench.runner.costs import sum_costs, sum_prediction_usage
 from sensebench.runner.evaluate import prediction_is_correct
 from sensebench.runner.writer import write_run_artifacts
+from sensebench.runs.loaders import load_run_directory
 from sensebench.runs.models import (
     CLOUD_LLM_KIND,
     RUN_SCHEMA_VERSION,
@@ -133,13 +137,13 @@ LATENCY_SECONDS: float = 0.5
 TEST_CONCURRENCY: int = 8
 EXPECTED_COST_PER_MILLION_ITEMS: float = 20_000.0
 EXPECTED_TOKENS_PER_ITEM: float = 110.0
-SITE_DATA_SCHEMA_VERSION: str = "sensebench-site-data-v8"
+SITE_DATA_SCHEMA_VERSION: str = "sensebench-site-data-v9"
 METHODOLOGY_SLUG: str = "methodology"
-RUN_DETAIL_SCHEMA_VERSION: str = "sensebench-run-detail-v7"
+RUN_DETAIL_SCHEMA_VERSION: str = "sensebench-run-detail-v8"
 TARGET_ART_TEXT: str = "art"
 TARGET_LEMMA_TEXT: str = "Target lemma: art"
 SHOW_RAW_PROMPT_TEXT: str = "Show raw prompt"
-ACTUAL_RUN_COST_TEXT: str = "Actual run cost"
+SCORED_ITEM_COST_TEXT: str = "Scored item cost"
 DOWNLOAD_RAW_FILES_TEXT: str = "Download Raw Run Files"
 PRICE_PER_MILLION_TEXT: str = "Price / 1M tokens"
 PRICE_PER_TOKEN_TEXT: str = "Price / token"
@@ -163,7 +167,7 @@ OMITTED_REASONING_EFFORT: str = "none"
 SELF_DESCRIBING_REASONING_EFFORT: str = "reasoning"
 XHIGH_REASONING_EFFORT: str = "xhigh"
 XHIGH_REASONING_EFFORT_LABEL: str = "xhigh reasoning"
-LEXEN_DISPLAY_LABEL: str = "lexEN v1"
+LEXEN_DISPLAY_LABEL: str = "lexEN v2"
 UNREGISTERED_DATASET_VERSION: str = "custom-v9"
 ALTERNATE_QUANTIZATION: str = "awq-int4"
 RERUN_CREATED_AT: str = "2026-07-20T00:00:00+00:00"
@@ -209,14 +213,12 @@ ECHARTS_VENDOR_PATH: Path = Path("vendor") / "echarts.min.js"
 BAD_CONTENT_HASH: str = "sha256:bad"
 GET_DATASET_RELEASE_ATTR: str = "get_dataset_release"
 LOAD_REGISTERED_DATASET_ATTR: str = "load_registered_dataset"
-DATASET_RELEASES_ATTR: str = "DATASET_RELEASES"
 AGGREGATE_GET_DATASET_RELEASE_TARGET: str = "sensebench.leaderboard.aggregate.get_dataset_release"
 AGGREGATE_LOAD_REGISTERED_DATASET_TARGET: str = (
     "sensebench.leaderboard.aggregate.load_registered_dataset"
 )
 SITE_GET_DATASET_RELEASE_TARGET: str = "sensebench.site.build.get_dataset_release"
 SITE_LOAD_REGISTERED_DATASET_TARGET: str = "sensebench.site.build.load_registered_dataset"
-SITE_DATASET_RELEASES_TARGET: str = "sensebench.site.build.DATASET_RELEASES"
 
 
 def raw_output_for_sense_index(*, sense_index: int) -> str:
@@ -235,29 +237,31 @@ def _patch_registered_dataset(
     *,
     monkeypatch: MonkeyPatch,
     dataset: DatasetBundle,
+    archive: DatasetBundle | None = None,
 ) -> DatasetRelease:
-    assert dataset.content_hash is not None
-    release = DatasetRelease(
-        release_id=TEST_RELEASE_ID,
-        dataset_id=TEST_DATASET_ID,
-        url=TEST_RELEASE_URL,
-        content_hash=dataset.content_hash,
-        item_count=len(dataset.items),
-    )
+    bundles = {TEST_RELEASE_ID: dataset}
+    if archive is not None:
+        bundles[LEXEN_V1_RELEASE_ID] = archive
 
     def fake_get_dataset_release(*, release_id: str) -> DatasetRelease:
-        assert release_id == release.release_id
-        return release
+        bundle = bundles[release_id]
+        assert bundle.content_hash is not None
+        return DatasetRelease(
+            release_id=release_id,
+            dataset_id=bundle.dataset_id,
+            url=TEST_RELEASE_URL,
+            content_hash=bundle.content_hash,
+            item_count=len(bundle.items),
+        )
 
     def fake_load_registered_dataset(*, release: DatasetRelease) -> DatasetBundle:
-        return dataset
+        return bundles[release.release_id]
 
     monkeypatch.setattr(AGGREGATE_GET_DATASET_RELEASE_TARGET, fake_get_dataset_release)
     monkeypatch.setattr(AGGREGATE_LOAD_REGISTERED_DATASET_TARGET, fake_load_registered_dataset)
     monkeypatch.setattr(SITE_GET_DATASET_RELEASE_TARGET, fake_get_dataset_release)
     monkeypatch.setattr(SITE_LOAD_REGISTERED_DATASET_TARGET, fake_load_registered_dataset)
-    monkeypatch.setattr(SITE_DATASET_RELEASES_TARGET, {release.release_id: release})
-    return release
+    return fake_get_dataset_release(release_id=TEST_RELEASE_ID)
 
 
 def _write_verified_run(
@@ -411,6 +415,66 @@ def _write_verified_run(
     )
 
 
+def test_archive_is_verified_before_scoring_only_the_retained_items(
+    tmp_path: Path,
+    monkeypatch: MonkeyPatch,
+) -> None:
+    journal = _dataset()
+    row = loads(SMOKE_ITEMS_PATH.read_text())
+    archived_path = tmp_path / "archive.jsonl"
+    excluded = {**row, "item_id": "excluded"}
+    archived_path.write_text(dumps(excluded) + "\n" + dumps(row) + "\n")
+    archive = load_jsonl_dataset(
+        path=archived_path, dataset_id=journal.dataset_id, dataset_version=LEXEN_V1_RELEASE_ID
+    )
+    _patch_registered_dataset(monkeypatch=monkeypatch, dataset=journal, archive=archive)
+    results = tmp_path / SUBMITTED_RESULTS_DIR
+    _write_verified_run(
+        results_dir=tmp_path / "original", dataset=archive, run_id=TEST_RUN_ID, choose_gold=False
+    )
+    _write_verified_run(results_dir=tmp_path, dataset=journal, run_id=TEST_RUN_ID)
+    original = load_run_directory(run_dir=tmp_path / "original" / TEST_RUN_ID)
+    retained = load_run_directory(run_dir=tmp_path / TEST_RUN_ID)
+    predictions = original.predictions + retained.predictions
+    both_totals = original.metadata.totals.model_copy(
+        update={
+            "item_count": 2,
+            "call_count": 2,
+            "correct_count": 1,
+            "accuracy": 0.5,
+            "cost": sum_costs(costs=[p.cost for p in predictions]),
+            "usage": sum_prediction_usage(predictions=predictions),
+        }
+    )
+    write_run_artifacts(
+        run_dir=results / TEST_RUN_ID,
+        metadata=original.metadata.model_copy(update={"totals": both_totals}),
+        predictions=predictions,
+        calls=original.calls + retained.calls,
+    )
+    row_result = collect_leaderboard_entries(
+        results_dir=results, official=True, fail_on_invalid=True
+    ).entries[0]
+    assert row_result.dataset_version == journal.dataset_version
+    assert row_result.dataset_content_hash == journal.content_hash
+    assert row_result.correct_count == row_result.item_count == row_result.call_count == 1
+    assert row_result.executed_item_count == 2
+    assert row_result.cost_usd == TOTAL_COST_USD
+    assert row_result.input_tokens == INPUT_TOKENS
+    assert (
+        load_run_directory(run_dir=results / TEST_RUN_ID).metadata.dataset.content_hash
+        == archive.content_hash
+    )
+
+    # A scoring release with an unknown ID must fail closed instead of lowering the denominator.
+    missing = replace(journal.items[0], item_id="missing")
+    _patch_registered_dataset(
+        monkeypatch=monkeypatch, dataset=replace(journal, items=[missing]), archive=archive
+    )
+    with raises(LeaderboardBuildError, match="missing scoring item"):
+        collect_leaderboard_entries(results_dir=results, official=True, fail_on_invalid=True)
+
+
 def test_build_site_emits_static_pages_and_data(
     tmp_path: Path,
     monkeypatch: MonkeyPatch,
@@ -539,7 +603,7 @@ def test_build_site_emits_static_pages_and_data(
     assert "&lt;t&gt;art&lt;/t&gt;" in run_html
     assert "<t>art</t>" not in run_html
     assert "<mark>art</mark>" in run_html
-    assert ACTUAL_RUN_COST_TEXT in run_html
+    assert SCORED_ITEM_COST_TEXT in run_html
     assert DOWNLOAD_RAW_FILES_TEXT in run_html
     assert PRICE_PER_MILLION_TEXT in run_html
     assert PRICE_PER_TOKEN_TEXT not in run_html
@@ -680,8 +744,7 @@ def test_methodology_page_names_every_reference_rate() -> None:
 
     for label, rate in GPU_REFERENCE_HOURLY_RATE_USD.items():
         assert f"${rate:.2f}/h for {label}" in prose, (
-            f"methodology does not state the {label} reference rate readers are being "
-            "ranked by"
+            f"methodology does not state the {label} reference rate readers are being ranked by"
         )
     assert GPU_REFERENCE_RATES_AS_OF in prose, "methodology does not date the reference rates"
 

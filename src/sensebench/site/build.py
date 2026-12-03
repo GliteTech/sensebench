@@ -30,7 +30,6 @@ from sensebench.datasets.models import (
     WsdItem,
 )
 from sensebench.datasets.releases import (
-    DATASET_RELEASES,
     get_dataset_release,
     load_registered_dataset,
 )
@@ -97,8 +96,8 @@ from sensebench.wordnet import SenseCandidate, SynsetID, get_candidate_senses
 DEFAULT_CUSTOM_DOMAIN: str = "sense-bench.com"
 DEFAULT_SITE_BASE_URL: str = f"https://{DEFAULT_CUSTOM_DOMAIN}/"
 DEFAULT_REPOSITORY_TREE_URL: str = "https://github.com/GliteTech/sensebench/tree/main"
-SITE_DATA_SCHEMA_VERSION: str = "sensebench-site-data-v8"
-RUN_DETAIL_SCHEMA_VERSION: str = "sensebench-run-detail-v7"
+SITE_DATA_SCHEMA_VERSION: str = "sensebench-site-data-v9"
+RUN_DETAIL_SCHEMA_VERSION: str = "sensebench-run-detail-v8"
 MAX_ERROR_EXAMPLES: int = 12
 PACKAGE_NAME: str = "sensebench.site"
 TEMPLATE_PACKAGE_PATH: str = "templates"
@@ -130,7 +129,7 @@ RUN_TITLE_SITE_SUFFIX: str = " | SenseBench"
 WSD_TASK_PHRASE: str = "word sense disambiguation"
 REASONING_EFFORT_LABEL_SUFFIX: str = "reasoning"
 OMITTED_REASONING_EFFORTS: frozenset[str] = frozenset({"none"})
-DATASET_VERSION_LABELS: dict[str, str] = {DEFAULT_LEXEN_RELEASE_ID: "lexEN v1"}
+DATASET_VERSION_LABELS: dict[str, str] = {DEFAULT_LEXEN_RELEASE_ID: "lexEN v2"}
 UNKNOWN_DATASET_VERSION_LABEL: str = "an unregistered dataset"
 RUN_VERIFICATION_SENTENCE: str = "Verified from the stored raw API responses."
 OG_IMAGE_FILENAME: str = "og-card.png"
@@ -153,7 +152,6 @@ DETAIL_CONTEXT_KEY: str = "detail"
 REPOSITORY_ARTIFACT_URL_CONTEXT_KEY: str = "repository_artifact_url"
 ENTRIES_CONTEXT_KEY: str = "entries"
 SITE_DATA_CONTEXT_KEY: str = "site_data"
-DATASETS_CONTEXT_KEY: str = "datasets"
 REFERENCE_RATE_SENTENCE_CONTEXT_KEY: str = "reference_rate_sentence"
 RECENT_UPDATES_CONTEXT_KEY: str = "recent_updates"
 RECENT_UPDATE_DAY_COUNT: int = 3
@@ -1290,8 +1288,12 @@ def _static_pages() -> list[StaticPage]:
                 PageSection(
                     title="Verification",
                     paragraphs=(
-                        "Every public run is reloaded, replayed, and checked before it "
-                        "appears on the site.",
+                        "Each run is verified against its recorded dataset and prompt. "
+                        "For scoring, saved answers are joined by item ID to the 4,813 lexEN v2 "
+                        "targets. The same ordered items are used for every paired comparison.",
+                        "Cloud cost and token totals use the retained items. GPU wall time is "
+                        "recorded for the whole execution, so machine-time rates use the number "
+                        "of items actually executed.",
                         "Verification checks run metadata, prompt references, dataset "
                         "hashes, candidate sets, raw output extraction, vote decisions, "
                         "and correctness.",
@@ -1426,7 +1428,7 @@ def _static_pages() -> list[StaticPage]:
                         "Generate a run with: sensebench run --model <model> --prompt p001 "
                         "--github-handle <your-handle>",
                         "Verify it with: sensebench verify runs/<run-id> --dataset "
-                        "lexen-v1 --prompt p001",
+                        "lexen-v2 --prompt p001",
                     ),
                 ),
             ),
@@ -1436,6 +1438,14 @@ def _static_pages() -> list[StaticPage]:
             title="Changelog",
             description="Leaderboard and benchmark release notes.",
             sections=(
+                PageSection(
+                    title="3 December 2026 · lexEN v2",
+                    paragraphs=(
+                        "SenseBench 0.2.0 uses the 4,813-item journal dataset for new runs "
+                        "and leaderboard scores. Archived predictions and reference baselines "
+                        "have been rescored across all nine scoring schemes.",
+                    ),
+                ),
                 PageSection(
                     title="Initial Site",
                     paragraphs=(
@@ -1747,7 +1757,6 @@ def _render_index(
         path=path,
         context={
             SITE_DATA_CONTEXT_KEY: site_data,
-            DATASETS_CONTEXT_KEY: sorted(DATASET_RELEASES),
             FRONTIER_RUN_IDS_CONTEXT_KEY: frontier_run_ids,
             REFERENCE_RATE_SENTENCE_CONTEXT_KEY: _reference_rate_sentence(),
             RECENT_UPDATES_CONTEXT_KEY: _recent_updates(entries=site_data.entries),

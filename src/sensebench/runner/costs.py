@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sensebench.runs.models import CostBreakdown, CostSourceKind
+from sensebench.runs.models import CostBreakdown, CostSourceKind, PredictionRecord, TokenUsage
 
 SECONDS_PER_HOUR: float = 3600.0
 
@@ -80,4 +80,28 @@ def sum_costs(*, costs: list[CostBreakdown]) -> CostBreakdown:
             values=[cost.output_unit_price_usd for cost in costs],
         ),
         source=_combined_cost_source(costs=costs),
+    )
+
+
+def _sum_optional_ints(*, values: list[int | None]) -> int | None:
+    observed_values: list[int] = [value for value in values if value is not None]
+    if len(observed_values) == 0:
+        return None
+    return sum(observed_values)
+
+
+def sum_prediction_usage(*, predictions: list[PredictionRecord]) -> TokenUsage:
+    return TokenUsage(
+        input_tokens=_sum_optional_ints(
+            values=[prediction.usage.input_tokens for prediction in predictions],
+        ),
+        cached_input_tokens=_sum_optional_ints(
+            values=[prediction.usage.cached_input_tokens for prediction in predictions],
+        ),
+        output_tokens=_sum_optional_ints(
+            values=[prediction.usage.output_tokens for prediction in predictions],
+        ),
+        reasoning_output_tokens=_sum_optional_ints(
+            values=[prediction.usage.reasoning_output_tokens for prediction in predictions],
+        ),
     )

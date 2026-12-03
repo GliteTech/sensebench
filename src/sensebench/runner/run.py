@@ -19,7 +19,7 @@ from sensebench.datasets.models import DatasetBundle, DatasetIndex, WsdItem
 from sensebench.prompts.models import MessageRole, PromptDefinition
 from sensebench.prompts.render import ChatMessage, RenderedTask, render_task, vote_shuffle_seed
 from sensebench.runner.client import LUNA_6_MODEL, CompletionClient
-from sensebench.runner.costs import machine_time_cost, sum_costs
+from sensebench.runner.costs import machine_time_cost, sum_costs, sum_prediction_usage
 from sensebench.runner.evaluate import EvaluationConfig, evaluate_item
 from sensebench.runner.models import CompletionRequest, ItemEvaluation
 from sensebench.runner.writer import write_run_artifacts
@@ -47,7 +47,6 @@ from sensebench.runs.models import (
     RunTotals,
     SamplingParameters,
     TieBreakKind,
-    TokenUsage,
 )
 from sensebench.wordnet import SenseCandidate, get_candidate_senses, wordnet_version
 
@@ -176,30 +175,6 @@ def _requested_model_id(*, model: ModelReference) -> ModelID:
     return model.display_name
 
 
-def _sum_optional_ints(*, values: list[int | None]) -> int | None:
-    observed_values: list[int] = [value for value in values if value is not None]
-    if len(observed_values) == 0:
-        return None
-    return sum(observed_values)
-
-
-def _sum_usage(*, predictions: list[PredictionRecord]) -> TokenUsage:
-    return TokenUsage(
-        input_tokens=_sum_optional_ints(
-            values=[prediction.usage.input_tokens for prediction in predictions],
-        ),
-        cached_input_tokens=_sum_optional_ints(
-            values=[prediction.usage.cached_input_tokens for prediction in predictions],
-        ),
-        output_tokens=_sum_optional_ints(
-            values=[prediction.usage.output_tokens for prediction in predictions],
-        ),
-        reasoning_output_tokens=_sum_optional_ints(
-            values=[prediction.usage.reasoning_output_tokens for prediction in predictions],
-        ),
-    )
-
-
 def _totals(
     *,
     predictions: list[PredictionRecord],
@@ -220,7 +195,7 @@ def _totals(
         correct_count=correct_count,
         accuracy=accuracy,
         call_count=len(calls),
-        usage=_sum_usage(predictions=predictions),
+        usage=sum_prediction_usage(predictions=predictions),
         cost=cost,
         elapsed_seconds=elapsed_seconds,
     )

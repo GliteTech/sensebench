@@ -39,7 +39,7 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$GPU" ] || { echo "missing --gpu" >&2; exit 2; }
 
-BRANCH=lexen-v1-rebuild
+BRANCH=main
 [ -n "$BRANCH_OVERRIDE" ] && BRANCH="$BRANCH_OVERRIDE"
 GITHUB_HANDLE=vassiliphilippov
 RUNNER_NAME="Vassili Philippov"

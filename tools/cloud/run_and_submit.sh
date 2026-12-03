@@ -20,7 +20,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
 
 DATE="${DATE:-20260614}"
-DATASET=lexen-v1
+DATASET=lexen-v2
 GH=vassiliphilippov
 RUNNER="Vassili Philippov"
 LOG=/tmp/sensebench_submit.log
