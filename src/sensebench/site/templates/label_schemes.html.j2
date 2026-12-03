@@ -13,6 +13,25 @@
   </p>
 </section>
 
+<section class="doc-section" id="dataset-versions">
+  <h2>Which dataset version does the leaderboard use?</h2>
+  <p>
+    The leaderboard uses all 4,861 items in
+    <a href="https://github.com/GliteTech/lexen/releases/tag/lexen-v1" rel="noopener">lexEN v1</a>.
+    The journal release, <a href="https://github.com/GliteTech/lexen/releases/tag/lexen-v2" rel="noopener">lexEN v2</a>,
+    retains 4,813. On the other 48 targets, Maru et al. corrected the lemma, the part of speech,
+    or both. Those corrections changed which WordNet senses a model could choose, so scoring
+    against the original Raganato labels and the corrected labels on those targets would compare
+    different candidate sets. The <a href="https://github.com/GliteTech/lexen/blob/lexen-v2/data/lexen-v2/lexen-v2-exclusions.tsv" rel="noopener">exclusion list</a>
+    records each change.
+  </p>
+  <p>
+    From a <a href="https://github.com/GliteTech/sensebench" rel="noopener">SenseBench source checkout</a>,
+    use <code>uv run sensebench fetch-dataset lexen-v2</code> to download the journal set.
+    Select it for a run with <code>--dataset lexen-v2</code>.
+  </p>
+</section>
+
 <section class="doc-section">
   <h2>Axis 1 — Score against (the gold label set)</h2>
   <p>

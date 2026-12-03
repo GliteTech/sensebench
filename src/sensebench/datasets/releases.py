@@ -16,9 +16,10 @@ from sensebench.paths import (
     DATASET_FILENAME,
     DATASETS_CACHE_DIRNAME,
     DEFAULT_CACHE_DIRNAME,
-    DEFAULT_LEXEN_RELEASE_ID,
     DOWNLOAD_SUFFIX,
     LEXEN_DATASET_ID,
+    LEXEN_V1_RELEASE_ID,
+    LEXEN_V2_RELEASE_ID,
     SENSEBENCH_CACHE_DIRNAME,
 )
 
@@ -39,12 +40,19 @@ class DatasetRelease:
 
 
 DATASET_RELEASES: dict[DatasetVersion, DatasetRelease] = {
-    DEFAULT_LEXEN_RELEASE_ID: DatasetRelease(
-        release_id=DEFAULT_LEXEN_RELEASE_ID,
+    LEXEN_V1_RELEASE_ID: DatasetRelease(
+        release_id=LEXEN_V1_RELEASE_ID,
         dataset_id=LEXEN_DATASET_ID,
         url="https://github.com/GliteTech/lexen/releases/download/lexen-v1/items.jsonl",
         content_hash="sha256:5fd4382b93f19087a1e31f6dd7d1db17c1eb17ff80fcbe1d3fdd55c0c3ecefe8",
         item_count=4861,
+    ),
+    LEXEN_V2_RELEASE_ID: DatasetRelease(
+        release_id=LEXEN_V2_RELEASE_ID,
+        dataset_id=LEXEN_DATASET_ID,
+        url="https://github.com/GliteTech/lexen/releases/download/lexen-v2/items.jsonl",
+        content_hash="sha256:3b0671672722716c1cab7a8a75ce3f987e858c6de3b17aea086869eccad1e658",
+        item_count=4813,
     ),
 }
 

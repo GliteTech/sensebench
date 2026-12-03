@@ -8,8 +8,13 @@
     SenseBench measures how well language models disambiguate English words: each model sees a
     word in its sentence context together with its candidate WordNet senses and must answer with
     the index of the correct sense. Every row is recomputed from verified, fully auditable run
-    artifacts on the <a href="https://github.com/GliteTech/lexen" rel="noopener">lexEN</a> dataset, and
+    artifacts on the <a href="https://github.com/GliteTech/lexen/releases/tag/lexen-v1" rel="noopener">lexEN v1</a> dataset, and
     anyone can <a href="{{ base_path }}submit/">submit a run</a> by pull request.
+  </p>
+  <p>
+    The 4,813-item journal dataset is available as
+    <a href="https://github.com/GliteTech/lexen/releases/tag/lexen-v2" rel="noopener">lexEN v2</a>.
+    See <a href="{{ base_path }}label-schemes/#dataset-versions">why v2 excludes 48 items</a>.
   </p>
   {% if wsd_example %}
   <details class="wsd-explainer">
@@ -93,7 +98,7 @@
     </li>
     <li>
       <strong>Labels:</strong> figures use the default
-      <a href="https://github.com/GliteTech/lexen" rel="noopener">lexEN v1</a>
+      <a href="https://github.com/GliteTech/lexen/releases/tag/lexen-v1" rel="noopener">lexEN v1</a>
       <a href="{{ base_path }}label-schemes/">WordNet fine-grained labels</a>;
       <a href="{{ base_path }}coarsening/">coarser sense inventories</a> score higher.
     </li>
