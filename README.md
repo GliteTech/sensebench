@@ -253,9 +253,9 @@ and SemEval-2015 all-words tasks, with candidate senses drawn from WordNet 3.0. 
 suspicious items, changing 211 gold labels and removing 56 unresolvable items relative to the source
 set.
 
-The default dataset is `lexen-v1`. To evaluate on the 4,813-item journal release, pass
-`--dataset lexen-v2` to `sensebench run`. This release excludes 48 v1 targets for which a lemma
-or part-of-speech correction changed the candidate senses. See the
+The default dataset is `lexen-v1`. From a source checkout, pass `--dataset lexen-v2` to
+`uv run sensebench run` to evaluate on the 4,813-item journal release. It excludes 48 v1 targets
+for which a lemma or part-of-speech correction changed the candidate senses. See the
 [lexEN v2 release](https://github.com/GliteTech/lexen/releases/tag/lexen-v2).
 
 The dataset is licensed separately from this software: **lexEN data is CC BY-NC 4.0**, inherited from
