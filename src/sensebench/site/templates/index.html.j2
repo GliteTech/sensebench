@@ -72,22 +72,24 @@
   <h2 id="answer-heading">Which LLM is best at word sense disambiguation?</h2>
   <ul class="answer-list">
     <li>
-      <a href="{{ base_path }}runs/gpt-6-astra-xhigh-reasoning-p001-lexen-v1-20260925/">GPT 6 Astra
-      at xhigh effort</a> had the highest measured accuracy, <strong>95.64%</strong>
-      (95% CI 95.03–96.22), answering 4,603 of 4,813 items correctly with
+      <a href="{{ base_path }}runs/gpt-6.2-sol-xhigh-reasoning-p001-lexen-v1-20261215/">GPT-6.2 Sol
+      at xhigh effort</a> had the highest measured accuracy, <strong>95.70%</strong>
+      (95% CI 95.10–96.26), answering 4,606 of 4,813 items correctly with
       <a href="{{ base_path }}prompts/p001/">prompt p001</a>. The ranking uses the lexEN v2 scoring
       release of {{ lexen_v2_scoring_date }} and covers published runs recorded through
-      <time datetime="2026-10-13">13 October 2026</time>.
+      <time datetime="2026-12-15">15 December 2026</time>.
     </li>
     <li>
-      Comparing each model’s best run with Astra’s, the exact McNemar test found no significant
-      difference for five models at the 0.05 level. They were GPT-5.5 (95.57%, p = 0.87), Claude Opus 5.5
-      (95.30%, p = 0.27), Gemini 3.8 Flash (95.22%, p = 0.16), Claude Fable 5 with Opus 4.8
-      fallback (95.20%, p = 0.15), and Gemini 4 Argon (95.14%, p = 0.12).
+      Comparing each model’s best run with GPT-6.2 Sol’s, the exact McNemar test found no
+      significant difference for nine models at the 0.05 level. They were GPT-6.3 Astra (95.66%,
+      p = 0.93), GPT-6 Astra (95.64%, p = 0.87), GPT-5.5 (95.57%, p = 0.71), Gemini 4 Carbon
+      (95.51%, p = 0.57), Gemini 4 Neon (95.39%, p = 0.31), Claude Opus 5.5 (95.30%, p = 0.17),
+      Gemini 3.8 Flash (95.22%, p = 0.10), Claude Fable 5 with Opus 4.8 fallback (95.20%,
+      p = 0.09), and Gemini 4 Argon (95.14%, p = 0.08).
     </li>
     <li>
-      Astra scored significantly higher than GPT 6 Sol (94.97%, p = 0.030), Gemini 3.1 Pro
-      (94.91%, p = 0.02), and Claude Opus 5 (94.72%, p = 0.003).
+      GPT-6.2 Sol scored significantly higher than GPT-6 Sol (94.97%, p = 0.020), Gemini 3.1 Pro
+      (94.91%, p = 0.008), and Claude Opus 5 (94.72%, p = 0.001).
     </li>
     <li>
       Choosing WordNet’s first sense scored 61.35%. ConSeC scored 85.73% after training on

@@ -20,6 +20,10 @@ _EXPLICIT_NAMES: dict[str, str] = {
     # OpenAI
     "gpt-5.5": "GPT-5.5",
     "gpt-6-luna": "GPT-6 Luna",
+    "gpt-6-sol": "GPT-6 Sol",
+    "gpt-6-astra": "GPT-6 Astra",
+    "gpt-6.2-sol": "GPT-6.2 Sol",
+    "gpt-6.3-astra": "GPT-6.3 Astra",
     "gpt-5.4-mini": "GPT-5.4 Mini",
     "gpt-5.4-nano": "GPT-5.4 Nano",
     "gpt-5-mini": "GPT-5 Mini",
@@ -63,6 +67,10 @@ _EXPLICIT_NAMES: dict[str, str] = {
     "openrouter/mistralai/mistral-large-4-0": "Mistral Large 4",
     "openrouter/thinkingmachines/inkling": "Inkling",
     "openrouter/nvidia/nemotron-3-ultra-550b-a55b": "Nemotron 3 Ultra 550B-A55B",
+    "openrouter/deepseek/deepseek-v4.1-flash-1214": "DeepSeek V4.1 Flash (1214)",
+    "openrouter/qwen/qwen4-35b-a3b": "Qwen4 35B-A3B",
+    "openrouter/minimax/minimax-m3.1-flash": "MiniMax M3.1 Flash",
+    "openrouter/amazon/ergo-1.0": "Ergo 1.0",
     # Self-hosted (vLLM) open weights
     "Qwen/Qwen3.6-27B-FP8": "Qwen3.6 27B",
     "Qwen/Qwen3.6-35B-A3B-FP8": "Qwen3.6 35B-A3B",
