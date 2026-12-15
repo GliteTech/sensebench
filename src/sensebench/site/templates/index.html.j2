@@ -70,20 +70,22 @@
   <h2 id="answer-heading">Which LLM is best at word sense disambiguation?</h2>
   <ul class="answer-list">
     <li>
-      <strong>Best as of <time datetime="2026-10-13">13 October 2026</time>:</strong>
-      <a href="{{ base_path }}runs/gpt-6-astra-xhigh-reasoning-p001-lexen-v1-20260925/">GPT 6 Astra
-      at xhigh effort</a>, <strong>95.66%</strong> (95% CI 95.08–96.22), 4,650 correct of 4,861
+      <strong>Best as of <time datetime="2026-12-15">15 December 2026</time>:</strong>
+      <a href="{{ base_path }}runs/gpt-6.2-sol-xhigh-reasoning-p001-lexen-v1-20261215/">GPT-6.2 Sol
+      at xhigh effort</a>, <strong>95.72%</strong> (95% CI 95.15–96.26), 4,653 correct of 4,861
       polysemous English items with <a href="{{ base_path }}prompts/p001/">registered prompt
       p001</a>.
     </li>
     <li>
-      <strong>Statistically tied</strong> (exact McNemar p &ge; 0.05): GPT-5.5 95.60% (p = 0.87),
-      Claude Opus 5.5 95.33% (p = 0.27), Gemini 3.8 Flash 95.25% (p = 0.16), Claude Fable 5 with
-      Opus 4.8 fallback 95.21% (p = 0.13), Gemini 4 Argon 95.12% (p = 0.09).
+      <strong>Statistically tied</strong> (exact McNemar p &ge; 0.05): GPT-6.3 Astra 95.66%
+      (p = 0.86), GPT-6 Astra 95.66% (p = 0.87), GPT-5.5 95.60% (p = 0.71), Gemini 4 Carbon 95.47%
+      (p = 0.44), Gemini 4 Neon 95.41% (p = 0.31), Claude Opus 5.5 95.33% (p = 0.17), Gemini 3.8
+      Flash 95.25% (p = 0.10), Claude Fable 5 with Opus 4.8 fallback 95.21% (p = 0.07), Gemini 4
+      Argon 95.12% (p = 0.06).
     </li>
     <li>
-      <strong>Significantly lower:</strong> GPT 6 Sol 95.00% (p &le; 0.03), Gemini 3.1 Pro 94.92%
-      (p = 0.02), Claude Opus 5 94.75% (p = 0.003).
+      <strong>Significantly lower:</strong> GPT-6 Sol 95.00% (p = 0.02), Gemini 3.1 Pro 94.92%
+      (p = 0.006), Claude Opus 5 94.75% (p = 0.001).
     </li>
     <li>
       <strong>Non-LLM baselines:</strong> WordNet's first sense scores 61.55%; ConSeC, trained on
