@@ -21,7 +21,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
 
 DATE="${1:-$(date -u +%Y%m%d)}"
-DATASET=lexen-v1
+DATASET=lexen-v2
 GITHUB_HANDLE=vassiliphilippov
 RUNNER_NAME="Vassili Philippov"
 

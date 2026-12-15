@@ -19,6 +19,7 @@ from sensebench.datasets.context import build_dataset_index
 from sensebench.datasets.loaders import load_jsonl_dataset
 from sensebench.datasets.models import DatasetBundle
 from sensebench.datasets.releases import (
+    DATASET_RELEASES,
     fetch_dataset_release,
     get_dataset_release,
     load_registered_dataset,
@@ -179,16 +180,19 @@ def _add_dataset_args(*, parser: argparse.ArgumentParser, default_release: str |
     )
 
 
-def _resolve_dataset(*, args: argparse.Namespace) -> DatasetBundle | None:
+def _resolve_dataset(
+    *, args: argparse.Namespace, recorded_release: str | None = None
+) -> DatasetBundle | None:
     if args.dataset_jsonl is not None:
         return load_jsonl_dataset(
             path=Path(str(args.dataset_jsonl)),
             dataset_id=str(args.dataset_id),
             dataset_version=_optional_arg(value=args.dataset_version),
         )
-    if args.dataset is None:
+    release_id = args.dataset or recorded_release
+    if release_id is None:
         return None
-    release = get_dataset_release(release_id=str(args.dataset))
+    release = get_dataset_release(release_id=release_id)
     return load_registered_dataset(release=release)
 
 
@@ -449,9 +453,7 @@ def _model_reference(*, args: argparse.Namespace) -> CloudLlmReference | SelfHos
 def _fallback_model_reference(
     *, args: argparse.Namespace, original_model: ModelReference
 ) -> CloudLlmReference:
-    vendor = (
-        args.fallback_vendor if args.fallback_vendor is not None else original_model.llm_vendor
-    )
+    vendor = args.fallback_vendor if args.fallback_vendor is not None else original_model.llm_vendor
     api_provider = args.fallback_api_provider
     if api_provider is None and isinstance(original_model, CloudLlmReference):
         api_provider = original_model.api_provider
@@ -612,15 +614,15 @@ def _cmd_run(*, args: argparse.Namespace) -> int:
 async def _repair_async(*, args: argparse.Namespace) -> int:
     _load_local_env()
     loaded = load_run_directory(run_dir=Path(args.run_dir))
-    dataset = _resolve_dataset(args=args)
+    dataset = _resolve_dataset(args=args, recorded_release=loaded.metadata.dataset.dataset_version)
     assert dataset is not None, "repair-run requires --dataset or --dataset-jsonl"
+    if dataset.content_hash != loaded.metadata.dataset.content_hash:
+        raise ValueError("repair requires the same dataset used for the original run")
     fallback_model = _fallback_model_reference(args=args, original_model=loaded.metadata.model)
     output_root = Path(args.output_root)
     new_run_id = _optional_arg(value=args.run_id)
     if new_run_id is None:
-        new_run_id = (
-            f"{loaded.metadata.run_id}-fallback-{_slugify(value=str(args.fallback_model))}"
-        )
+        new_run_id = f"{loaded.metadata.run_id}-fallback-{_slugify(value=str(args.fallback_model))}"
     fallback_config = RunConfig(
         run_id=new_run_id,
         output_root=output_root,
@@ -686,7 +688,12 @@ def _cmd_set_runner(*, args: argparse.Namespace) -> int:
 
 def _cmd_verify(*, args: argparse.Namespace) -> int:
     wordnet_version()
-    dataset = _resolve_dataset(args=args)
+    metadata_path = Path(args.run_dir) / RUN_METADATA_FILENAME
+    metadata = RunMetadata.model_validate_json(metadata_path.read_text(encoding="utf-8"))
+    version = metadata.dataset.dataset_version
+    dataset = _resolve_dataset(
+        args=args, recorded_release=version if version in DATASET_RELEASES else None
+    )
     prompt = None
     if args.prompt is not None:
         prompt = _load_prompt(prompt=str(args.prompt))
@@ -870,7 +877,7 @@ def _build_parser() -> argparse.ArgumentParser:
         ),
     )
     repair_parser.add_argument("run_dir")
-    _add_dataset_args(parser=repair_parser, default_release=DEFAULT_LEXEN_RELEASE_ID)
+    _add_dataset_args(parser=repair_parser, default_release=None)
     repair_parser.add_argument("--fallback-model", required=True)
     repair_parser.add_argument("--fallback-reasoning-effort")
     repair_parser.add_argument("--fallback-max-tokens", type=int, default=DEFAULT_MAX_TOKENS)
@@ -907,8 +914,9 @@ def _build_parser() -> argparse.ArgumentParser:
     leaderboard_parser.add_argument("--output", default=str(LEADERBOARD_JSON_PATH))
     leaderboard_parser.add_argument(
         "--official",
-        action="store_true",
-        help="Verify against registered official dataset releases.",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Verify and score on lexEN v2 (default). Use --no-official for local runs.",
     )
     leaderboard_parser.add_argument(
         "--strict",

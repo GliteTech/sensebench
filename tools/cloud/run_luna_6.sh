@@ -19,7 +19,7 @@ CONCURRENCY="${OPENAI_CONCURRENCY:-64}"
 
 for prompt in "${PROMPT_IDS[@]}"; do
   for effort in "${REASONING_MODES[@]}"; do
-    rid="gpt-6-luna-${effort}-reasoning-${prompt}-lexen-v1-${RUN_DATE}"
+    rid="gpt-6-luna-${effort}-reasoning-${prompt}-lexen-v2-${RUN_DATE}"
     run_max_tokens="${MAX_TOKENS:-32768}"
     run_concurrency="$CONCURRENCY"
     if [[ "$effort" == max ]]; then
@@ -33,7 +33,7 @@ for prompt in "${PROMPT_IDS[@]}"; do
     fi
     command=(uv run sensebench run
       --model gpt-6-luna --prompt "$prompt" --reasoning-effort "$effort"
-      --max-tokens "$run_max_tokens" --concurrency "$run_concurrency" --dataset lexen-v1
+      --max-tokens "$run_max_tokens" --concurrency "$run_concurrency" --dataset lexen-v2
       --hosting-kind cloud_api --api-provider OpenAI --vendor OpenAI
       --source-kind proprietary --github-handle vassiliphilippov
       --runner-name "Vassili Philippov" --run-id "$rid" "${limit_args[@]}")
@@ -66,8 +66,8 @@ PY
     fi
     run_dir="runs/$rid"
     [[ -d "results/$rid" ]] && run_dir="results/$rid"
-    uv run python tools/verify_run_quality.py "$run_dir" --dataset lexen-v1 \
-      --allow-invalid-attempts 9722 --allow-invalid-votes 4861 --allow-final-no-valid 4861
+    uv run python tools/verify_run_quality.py "$run_dir" --dataset lexen-v2 \
+      --allow-invalid-attempts 9626 --allow-invalid-votes 4813 --allow-final-no-valid 4813
     if [[ ! -d "results/$rid" ]]; then
       cp -R "$run_dir" "results/$rid"
     fi

@@ -38,10 +38,10 @@ for entry in "${MODELS[@]}"; do
   read -r -a effort_list <<< "$efforts"
   for effort in "${effort_list[@]}"; do
     if [[ "$effort" == - ]]; then
-      rid="${slug}-${PROMPT}-lexen-v1-${RUN_DATE}"
+      rid="${slug}-${PROMPT}-lexen-v2-${RUN_DATE}"
       effort_args=()
     else
-      rid="${slug}-${effort}-reasoning-${PROMPT}-lexen-v1-${RUN_DATE}"
+      rid="${slug}-${effort}-reasoning-${PROMPT}-lexen-v2-${RUN_DATE}"
       effort_args=(--reasoning-effort "$effort")
     fi
     run_max_tokens="${MAX_TOKENS:-32768}"
@@ -61,7 +61,7 @@ for entry in "${MODELS[@]}"; do
     [[ -n "$license" ]] && license_args=(--license "$license")
     command=(uv run sensebench run
       --model "openrouter/${model_id}" --prompt "$PROMPT" "${effort_args[@]}"
-      --max-tokens "$run_max_tokens" --concurrency "$run_concurrency" --dataset lexen-v1
+      --max-tokens "$run_max_tokens" --concurrency "$run_concurrency" --dataset lexen-v2
       --hosting-kind cloud_api --api-provider OpenRouter --vendor "$vendor"
       --source-kind "$source_kind" "${license_args[@]}"
       --model-url "https://openrouter.ai/${model_id}"
@@ -80,8 +80,8 @@ for entry in "${MODELS[@]}"; do
     [[ -n "${LIMIT:-}" ]] && continue
     run_dir="runs/$rid"
     [[ -d "results/$rid" ]] && run_dir="results/$rid"
-    if ! uv run python tools/verify_run_quality.py "$run_dir" --dataset lexen-v1 \
-      --allow-invalid-attempts 9722 --allow-invalid-votes 4861 --allow-final-no-valid 4861; then
+    if ! uv run python tools/verify_run_quality.py "$run_dir" --dataset lexen-v2 \
+      --allow-invalid-attempts 9626 --allow-invalid-votes 4813 --allow-final-no-valid 4813; then
       echo "not copying $rid: quality check failed" >&2
       continue
     fi

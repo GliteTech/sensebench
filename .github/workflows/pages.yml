@@ -25,6 +25,15 @@ jobs:
       - run: uv sync
       - run: uv run sensebench site build --results-dir results --output-dir _site --strict
       - run: uv run python tools/check_homepage_answer.py
+      - name: Read the published lexEN v2 journal counts
+        uses: actions/checkout@v4
+        with:
+          repository: GliteTech/lexen
+          ref: 9849858c4cfa6092f7ce2c1de3d6ef1e51cc0bdd
+          path: journal-reference
+          sparse-checkout: data/lexen-v2/table-5
+          persist-credentials: false
+      - run: uv run python tools/check_journal_scores.py journal-reference
       - name: Upload pull request preview artifact
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4

@@ -1,5 +1,5 @@
 {
-  "dataset": "lexen-v1",
+  "dataset": "lexen-v2",
   "prompts": [
     "p001",
     "p002"

@@ -1,6 +1,6 @@
 """Scoring schemes: re-score a prediction against any of nine label sets.
 
-A scheme is one of three gold label sources -- lexEN v1, Maru 2022 (ALLamended), and the
+A scheme is one of three gold label sources -- lexEN v2, Maru 2022 (ALLamended), and the
 original Raganato 2017 ALL labels -- crossed with three sense granularities -- WordNet
 fine-grained sense keys, Glite coarse-grained concepts, and CSI coarse-grained concepts
 (Lacerra et al. 2020, a public third-party inventory). The lexEN WordNet fine-grained scheme
@@ -58,7 +58,7 @@ class Scheme:
 
 
 GOLD_SOURCE_LABELS: dict[GoldSource, str] = {
-    GoldSource.LEXEN: "lexEN v1",
+    GoldSource.LEXEN: "lexEN v2",
     GoldSource.MARU2022: "Maru 2022 (ALLamended)",
     GoldSource.RAGANATO: "Raganato 2017 (original)",
 }

@@ -10,8 +10,8 @@ set -euo pipefail
 
 WORKDIR=/workspace/sensebench
 REPO_URL=https://github.com/GliteTech/sensebench.git
-BRANCH="${SENSEBENCH_BRANCH:-lexen-v1-rebuild}"
-DATASET=lexen-v1
+BRANCH="${SENSEBENCH_BRANCH:-main}"
+DATASET=lexen-v2
 PREWARM_PROMPT=p001
 
 mkdir -p "$WORKDIR"

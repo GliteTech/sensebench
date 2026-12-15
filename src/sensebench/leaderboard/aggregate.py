@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import sys
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import assert_never
@@ -34,10 +34,16 @@ from sensebench.leaderboard.schemes import (
     load_concept_map,
     scheme_correct,
 )
-from sensebench.paths import PROMPT_JSON_SUFFIX, PROMPT_REGISTRY_DIR, RUN_METADATA_FILENAME
+from sensebench.paths import (
+    LEXEN_V1_RELEASE_ID,
+    LEXEN_V2_RELEASE_ID,
+    PROMPT_JSON_SUFFIX,
+    PROMPT_REGISTRY_DIR,
+    RUN_METADATA_FILENAME,
+)
 from sensebench.prompts.models import PromptDefinition, PromptID
 from sensebench.prompts.registry import load_prompt_definition
-from sensebench.runner.costs import machine_time_cost
+from sensebench.runner.costs import machine_time_cost, sum_costs, sum_prediction_usage
 from sensebench.runs.loaders import LoadedRun, load_run_directory
 from sensebench.runs.models import (
     CLOUD_LLM_KIND,
@@ -63,7 +69,7 @@ DEFAULT_BOOTSTRAP_RESAMPLES: int = 2000
 DEFAULT_BOOTSTRAP_SEED: int = 12345
 CONFIDENCE_LOW_PERCENTILE: float = 2.5
 CONFIDENCE_HIGH_PERCENTILE: float = 97.5
-LEADERBOARD_SCHEMA_VERSION: str = "sensebench-leaderboard-v8"
+LEADERBOARD_SCHEMA_VERSION: str = "sensebench-leaderboard-v9"
 RUN_ID_PATTERN: re.Pattern[str] = re.compile(r"^[a-z0-9._-]+$")
 OFFICIAL_VOTES_PER_ITEM: int = 1
 OFFICIAL_SEMANTIC_REASKS: int = 1
@@ -128,6 +134,7 @@ class LeaderboardEntry(LeaderboardModel):
     correct_count: int
     item_count: int
     scheme_scores: dict[str, SchemeScore]
+    executed_item_count: int
     call_count: int
     success_count: int
     monosemous_count: int
@@ -330,16 +337,18 @@ def _reference_cost_usd(
     ).total_usd
 
 
-def _best_group_key(*, loaded: LoadedRun) -> str:
-    metadata = loaded.metadata
-    return "|".join(
-        [
-            metadata.model.display_name,
-            metadata.dataset.dataset_version
-            if metadata.dataset.dataset_version is not None
-            else MISSING_DATASET_VERSION_GROUP_VALUE,
-        ]
-    )
+def _scored_run(*, loaded: LoadedRun, dataset: DatasetBundle) -> LoadedRun:
+    """Select verified answers in scoring-set order, retaining the original run metadata."""
+    by_id = {prediction.item_id: prediction for prediction in loaded.predictions}
+    if len(by_id) != len(loaded.predictions):
+        raise ValueError("duplicate prediction item IDs")
+    try:
+        predictions = [by_id[item.item_id] for item in dataset.items]
+    except KeyError as exc:
+        raise ValueError(f"missing scoring item {exc.args[0]}") from exc
+    retained = {prediction.item_id for prediction in predictions}
+    calls = [call for call in loaded.calls if call.item_id in retained]
+    return replace(loaded, predictions=predictions, calls=calls)
 
 
 def _score_from_correctness(*, correctness: list[bool]) -> SchemeScore:
@@ -403,10 +412,24 @@ def _entry_for_run(
     accuracy = headline.accuracy
     correct_count = headline.correct_count
     item_count = headline.item_count
-    usage = metadata.totals.usage
+    dataset_version = (
+        dataset.dataset_version if dataset is not None else metadata.dataset.dataset_version
+    )
+    group_version = dataset_version or MISSING_DATASET_VERSION_GROUP_VALUE
+    rescored = dataset_version != metadata.dataset.dataset_version
+    usage = (
+        sum_prediction_usage(predictions=loaded.predictions) if rescored else metadata.totals.usage
+    )
     total_tokens = _token_total(usage=usage)
     status_counts = _status_counts(predictions=loaded.predictions)
     cost = metadata.totals.cost
+    # GPU wall time is only recorded for the full execution. Normalise that
+    # measurement by the number actually executed, including the excluded targets.
+    machine_time = cost.source == CostSourceKind.MACHINE_TIME_ESTIMATE
+    if rescored and not machine_time:
+        cost = sum_costs(costs=[prediction.cost for prediction in loaded.predictions])
+    executed_count = metadata.totals.item_count
+    cost_item_count = executed_count if machine_time else item_count
     cost_usd = cost.total_usd
     model = metadata.model
     model_kind = model.kind
@@ -416,7 +439,7 @@ def _entry_for_run(
     execution = metadata.execution
     benchmark_seconds = execution.timing.benchmark_seconds if execution is not None else None
     seconds_per_item = (
-        _divide(numerator=benchmark_seconds, denominator=item_count)
+        _divide(numerator=benchmark_seconds, denominator=executed_count)
         if self_hosted is not None
         else None
     )
@@ -464,13 +487,16 @@ def _entry_for_run(
         prompt_id=metadata.prompt.id,
         prompt_name=prompt.name if prompt is not None else None,
         dataset_id=metadata.dataset.dataset_id,
-        dataset_version=metadata.dataset.dataset_version,
-        dataset_content_hash=metadata.dataset.content_hash,
+        dataset_version=dataset_version,
+        dataset_content_hash=dataset.content_hash
+        if dataset is not None
+        else metadata.dataset.content_hash,
         accuracy=accuracy,
         accuracy_ci=headline.accuracy_ci,
         correct_count=correct_count,
         item_count=item_count,
         scheme_scores=scheme_scores,
+        executed_item_count=executed_count,
         call_count=len(loaded.calls),
         success_count=status_counts.get(PredictionStatus.SUCCESS, 0),
         monosemous_count=status_counts.get(PredictionStatus.MONOSEMOUS, 0),
@@ -495,8 +521,8 @@ def _entry_for_run(
         input_cached_unit_price_usd=cost.input_cached_unit_price_usd,
         output_unit_price_usd=cost.output_unit_price_usd,
         cost_per_million_items=None
-        if comparable_cost_usd is None or item_count <= 0
-        else (comparable_cost_usd / item_count) * 1_000_000,
+        if comparable_cost_usd is None or cost_item_count <= 0
+        else (comparable_cost_usd / cost_item_count) * 1_000_000,
         elapsed_seconds=metadata.totals.elapsed_seconds,
         benchmark_seconds=benchmark_seconds,
         seconds_per_item=seconds_per_item,
@@ -504,7 +530,7 @@ def _entry_for_run(
             seconds_per_item * 1_000_000 / 3600 if seconds_per_item is not None else None
         ),
         concurrency=execution.concurrency if execution is not None else None,
-        best_group_key=_best_group_key(loaded=loaded),
+        best_group_key=f"{model.display_name}|{group_version}",
     )
 
 
@@ -643,6 +669,21 @@ def _verified_entry_for_run(
                 ),
             ],
         )
+    if dataset is not None:
+        try:
+            if dataset.dataset_version == LEXEN_V1_RELEASE_ID:
+                if LEXEN_V2_RELEASE_ID not in dataset_cache:
+                    release = get_dataset_release(release_id=LEXEN_V2_RELEASE_ID)
+                    dataset_cache[release.release_id] = load_registered_dataset(release=release)
+                dataset = dataset_cache[LEXEN_V2_RELEASE_ID]
+            loaded = _scored_run(loaded=loaded, dataset=dataset)
+        except (KeyError, OSError, ValueError, RuntimeError) as exc:
+            return VerifiedEntryResult(
+                entry=None,
+                issues=[
+                    LeaderboardCollectionIssue(run_dir=run_dir, message=f"cannot score ({exc})")
+                ],
+            )
     return VerifiedEntryResult(
         entry=_entry_for_run(loaded=loaded, prompt=prompt, rank=0, dataset=dataset),
         issues=[],

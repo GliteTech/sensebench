@@ -10,6 +10,9 @@
 # Hugging Face repository yet, so it is recorded as proprietary.
 # Muse Spark Open runs only at low here: xhigh projected about $70 from a 4-item smoke run.
 # Max effort gets 128k output tokens, or the model's OpenRouter output cap when it is lower.
+# The 2026-12-15 runs used lexen-v1 run ids, so this v2 script does not see them as existing.
+# Use ONLY to run just the remaining models (Kimi K3.1 Pro, GLM-5.4, Muse Spark Open), or the
+# completed ones run again at full cost.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -41,10 +44,10 @@ for entry in "${MODELS[@]}"; do
   read -r -a effort_list <<< "$efforts"
   for effort in "${effort_list[@]}"; do
     if [[ "$effort" == - ]]; then
-      rid="${slug}-${PROMPT}-lexen-v1-${RUN_DATE}"
+      rid="${slug}-${PROMPT}-lexen-v2-${RUN_DATE}"
       effort_args=()
     else
-      rid="${slug}-${effort}-reasoning-${PROMPT}-lexen-v1-${RUN_DATE}"
+      rid="${slug}-${effort}-reasoning-${PROMPT}-lexen-v2-${RUN_DATE}"
       effort_args=(--reasoning-effort "$effort")
     fi
     run_max_tokens="${MAX_TOKENS:-32768}"
@@ -65,7 +68,7 @@ for entry in "${MODELS[@]}"; do
     [[ "$api_provider" == OpenRouter ]] && url_args=(--model-url "https://openrouter.ai/${model#openrouter/}")
     command=(uv run sensebench run
       --model "$model" --prompt "$PROMPT" "${effort_args[@]}"
-      --max-tokens "$run_max_tokens" --concurrency "$run_concurrency" --dataset lexen-v1
+      --max-tokens "$run_max_tokens" --concurrency "$run_concurrency" --dataset lexen-v2
       --hosting-kind cloud_api --api-provider "$api_provider" --vendor "$vendor"
       --source-kind "$source_kind" "${license_args[@]}" "${url_args[@]}"
       --github-handle emilkayumov --runner-name "Emil Kaiumov"
@@ -84,8 +87,8 @@ for entry in "${MODELS[@]}"; do
     [[ -n "${LIMIT:-}" ]] && continue
     run_dir="runs/$rid"
     [[ -d "results/$rid" ]] && run_dir="results/$rid"
-    if ! uv run python tools/verify_run_quality.py "$run_dir" --dataset lexen-v1 \
-      --allow-invalid-attempts 9722 --allow-invalid-votes 4861 --allow-final-no-valid 4861; then
+    if ! uv run python tools/verify_run_quality.py "$run_dir" --dataset lexen-v2 \
+      --allow-invalid-attempts 9626 --allow-invalid-votes 4813 --allow-final-no-valid 4813; then
       echo "not copying $rid: quality check failed" >&2
       continue
     fi

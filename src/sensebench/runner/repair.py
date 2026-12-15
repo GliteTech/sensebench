@@ -11,7 +11,7 @@ from sensebench.datasets.context import build_dataset_index
 from sensebench.datasets.models import DatasetIndex, ItemID, WsdItem
 from sensebench.prompts.render import render_task
 from sensebench.runner.client import CompletionClient
-from sensebench.runner.costs import sum_costs
+from sensebench.runner.costs import sum_costs, sum_prediction_usage
 from sensebench.runner.evaluate import EvaluationConfig, evaluate_item
 from sensebench.runner.models import ItemEvaluation
 from sensebench.runner.run import (
@@ -30,35 +30,10 @@ from sensebench.runs.models import (
     RunMetadata,
     RunTiming,
     RunTotals,
-    TokenUsage,
 )
 from sensebench.wordnet import get_candidate_senses
 
 DISPLAY_NAME_FIELD: str = "display_name"
-
-
-def _sum_optional_ints(*, values: list[int | None]) -> int | None:
-    observed_values: list[int] = [value for value in values if value is not None]
-    if len(observed_values) == 0:
-        return None
-    return sum(observed_values)
-
-
-def _sum_prediction_usage(*, predictions: list[PredictionRecord]) -> TokenUsage:
-    return TokenUsage(
-        input_tokens=_sum_optional_ints(
-            values=[prediction.usage.input_tokens for prediction in predictions],
-        ),
-        cached_input_tokens=_sum_optional_ints(
-            values=[prediction.usage.cached_input_tokens for prediction in predictions],
-        ),
-        output_tokens=_sum_optional_ints(
-            values=[prediction.usage.output_tokens for prediction in predictions],
-        ),
-        reasoning_output_tokens=_sum_optional_ints(
-            values=[prediction.usage.reasoning_output_tokens for prediction in predictions],
-        ),
-    )
 
 
 async def _repair_one_item(
@@ -217,7 +192,7 @@ async def repair_run(
             correct_count=correct_count,
             accuracy=accuracy,
             call_count=len(merged_calls),
-            usage=_sum_prediction_usage(predictions=merged_predictions),
+            usage=sum_prediction_usage(predictions=merged_predictions),
             cost=sum_costs(costs=[prediction.cost for prediction in merged_predictions]),
             elapsed_seconds=elapsed_seconds,
             fallback_used_count=len(to_repair),

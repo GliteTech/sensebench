@@ -16,7 +16,7 @@ set -a
 set +a
 
 DATE="${DATE:-$(date -u +%Y%m%d)}"
-DATASET=lexen-v1
+DATASET=lexen-v2
 PROMPT="${PROMPT:-p003}"
 GH=vassiliphilippov
 RUNNER="Vassili Philippov"
